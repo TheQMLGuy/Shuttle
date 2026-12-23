@@ -1,0 +1,66 @@
+---
+// spool-template 2. Written by Shuttle; one thread, read as a long page.
+import 'katex/dist/katex.min.css';
+import Base from '../../../../layouts/Base.astro';
+import Glyph from '../../../../components/Glyph.astro';
+import Ket from '../../../../components/Ket.astro';
+import { url } from '../../../../lib/url';
+import { allProjects, fmtDate, domainOf, type Project, type Thread } from '../../../../lib/projects';
+
+export function getStaticPaths() {
+  return allProjects().flatMap((p) => p.threads.map((t) => ({ params: { project: p.slug, thread: t.id }, props: { p, t } })));
+}
+const { p, t } = Astro.props as { p: Project; t: Thread };
+const { Content } = t;
+const features = p.features.filter((f) => f.thread === t.id);
+const parent = t.parent ? p.threads.find((x) => x.id === t.parent) : undefined;
+const subthreads = p.threads.filter((x) => x.parent === t.id);
+---
+<Base title={`${t.title} · ${p.name}`} active="build" reading>
+  <section class="hero">
+    <p class="label"><Glyph name="relationship" size={16} /> {p.name} · Thread</p>
+    <h1 class="display-l">{t.title}</h1>
+    <div class="meta">
+      <span class="numeral">started <b>{fmtDate(t.created)}</b></span>
+      <span class="kets">{t.tags.map((tag) => <Ket>{tag}</Ket>)}</span>
+      {parent && <a class="q-btn q-btn-plain q-btn-s" href={url(`projects/${p.slug}/threads/${parent.id}/`)}>from {parent.title}</a>}
+      <a class="q-btn q-btn-plain q-btn-s" href={url(`projects/${p.slug}/`)}>back to {p.name}</a>
+    </div>
+  </section>
+  <article class="prose">
+    <Content />
+
+    {subthreads.length > 0 && (
+      <>
+        <h2>Subthreads</h2>
+        <ul>
+          {subthreads.map((s) => (
+            <li><a href={url(`projects/${p.slug}/threads/${s.id}/`)}>{s.title}</a></li>
+          ))}
+        </ul>
+      </>
+    )}
+
+    {features.length > 0 && (
+      <>
+        <h2>Features this thread gave</h2>
+        <ul>
+          {features.map((f) => (
+            <li><b>{f.id}</b> {f.title}{f.version ? ` (${f.version})` : ''}</li>
+          ))}
+        </ul>
+      </>
+    )}
+
+    {t.sources.length > 0 && (
+      <>
+        <h2>Sources</h2>
+        <ol>
+          {t.sources.map((s) => (
+            <li><a href={s.url} rel="noopener">{s.title || s.url}</a> <span class="ui-s">{domainOf(s.url)}</span></li>
+          ))}
+        </ol>
+      </>
+    )}
+  </article>
+</Base>

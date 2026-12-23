@@ -1,0 +1,53 @@
+/* Shuttle's PDF reader: the app's own look (the colours and type of style.css), the pages on a soft grey. */
+:root {
+  --line: #ebebea;
+  --text: #37352f;
+  --muted: #787774;
+  --accent: #2383e2;
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; font: 13px/1.4 var(--font); color: var(--text); background: #f4f4f2; }
+#bar {
+  position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 4px;
+  padding: 0 8px 0 12px; background: #fff; border-bottom: 1px solid var(--line); z-index: 10; overflow: hidden;
+}
+.name { min-width: 0; flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.grow { flex: 1 1 8px; }
+.group { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; flex: 0 0 auto; }
+#bar button {
+  all: unset; box-sizing: border-box; height: 28px; min-width: 28px; display: inline-grid; place-items: center;
+  border-radius: 5px; color: var(--muted); cursor: pointer; padding: 0 6px; white-space: nowrap;
+}
+#bar button:hover { background: rgba(55, 53, 47, 0.08); color: var(--text); }
+#bar button.zoom { min-width: 52px; font-variant-numeric: tabular-nums; }
+#bar input {
+  height: 26px; border: 1px solid var(--line); border-radius: 5px; padding: 0 7px; font: inherit; color: var(--text);
+  background: #fff; outline: none;
+}
+#bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.15); }
+#page { width: 44px; text-align: center; }
+#find { width: 170px; }
+.of { color: var(--muted); padding: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* a narrow pane: fewer words, the pages keep their room */
+@media (max-width: 700px) { .find, .find + .sep, #native { display: none; } }
+@media (max-width: 460px) { .name, .grow { display: none; } }
+
+#view { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; overflow: auto; }
+.pdfViewer { padding: 12px 0 24px; }
+.pdfViewer .page { margin: 0 auto 12px; border: 0; box-shadow: rgba(15, 15, 15, 0.06) 0 0 0 1px, rgba(15, 15, 15, 0.08) 0 2px 6px; }
+/* what you select reads as a selection (PDF.js's text sits invisibly over the drawn page) */
+.textLayer ::selection { background: rgba(35, 131, 226, 0.35); }
+
+.state {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 11; max-width: min(520px, calc(100% - 32px));
+  background: #fff; border-radius: 8px; padding: 12px 14px; text-align: center;
+  box-shadow: rgba(15, 15, 15, 0.05) 0 0 0 1px, rgba(15, 15, 15, 0.1) 0 3px 6px, rgba(15, 15, 15, 0.2) 0 9px 24px;
+}
+.state[hidden] { display: none; }
+.state p { margin: 0 0 4px; }
+.state button {
+  all: unset; cursor: pointer; margin: 6px 4px 0; padding: 5px 10px; border-radius: 5px; border: 1px solid var(--line); color: var(--text);
+}
+.state button:hover { background: rgba(55, 53, 47, 0.06); }

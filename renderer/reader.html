@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Shuttle's PDF reader, opened in the web pane for every PDF (src-tauri/src/reader.rs sets its policy). -->
+    <title>PDF</title>
+  </head>
+  <body>
+    <header id="bar">
+      <span id="name" class="name"></span>
+      <span class="grow"></span>
+      <span class="group">
+        <button id="prev" type="button" title="Previous page (←)"></button>
+        <input id="page" type="text" inputmode="numeric" value="1" title="Page" />
+        <span id="pages" class="of">of 0</span>
+        <button id="next" type="button" title="Next page (→)"></button>
+      </span>
+      <span class="sep"></span>
+      <span class="group">
+        <button id="zoomOut" type="button" title="Smaller (Ctrl+−)"></button>
+        <button id="zoom" type="button" class="zoom" title="Fit the width">100%</button>
+        <button id="zoomIn" type="button" title="Bigger (Ctrl+=)"></button>
+      </span>
+      <span class="sep"></span>
+      <span class="group find">
+        <input id="find" type="search" placeholder="Find in the PDF" title="Find (Ctrl+F); Enter for the next, Shift+Enter for the one before" />
+        <span id="found" class="of"></span>
+      </span>
+      <span class="sep"></span>
+      <button id="native" type="button" class="text" title="Open this PDF in Edge's own viewer (to save or print it); selecting there cannot send to Shuttle">Edge viewer</button>
+    </header>
+    <div id="state" class="state"></div>
+    <div id="view"><div id="viewer" class="pdfViewer"></div></div>
+    <script type="module" src="./reader.js"></script>
+  </body>
+</html>

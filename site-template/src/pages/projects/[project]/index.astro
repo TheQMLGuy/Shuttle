@@ -1,0 +1,119 @@
+---
+// spool-template 2. Written by Shuttle; one project: its versions (with a film per feature), feature store and threads.
+import Base from '../../../layouts/Base.astro';
+import Glyph from '../../../components/Glyph.astro';
+import StateBadge from '../../../components/StateBadge.astro';
+import Ket from '../../../components/Ket.astro';
+import { ARROW } from '../../../components/ds-icons';
+import { url } from '../../../lib/url';
+import { allProjects, STATUS, fmtDate, domainOf, plural, type Project } from '../../../lib/projects';
+
+export function getStaticPaths() {
+  return allProjects().map((p) => ({ params: { project: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: Project };
+const byId = new Map(p.features.map((f) => [f.id, f]));
+const versions = [...p.versions].filter((v) => v.status !== 'failed').reverse();
+const open = p.features.filter((f) => f.status !== 'shipped' && f.status !== 'dropped');
+const order = ['building', 'next', 'idea'];
+open.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+const threadTitle = (id?: string | null) => p.threads.find((t) => t.id === id)?.title;
+---
+<Base title={`${p.name} · Projects`} description={p.summary} active="build">
+  <section class="hero">
+    <p class="label"><Glyph name="action" size={16} /> Projects · {p.name}</p>
+    <h1 class="display-l">{p.name}</h1>
+    {p.summary && <p class="lede">{p.summary}</p>}
+    <div class="meta">
+      <span class="numeral">{plural(p.threads.length, 'thread')} · {plural(p.features.length, 'feature')} · {plural(versions.filter((v) => v.status === 'released').length, 'version')}</span>
+      {p.repo && <a class="q-btn q-btn-plain q-btn-s" href={p.repo}>the code</a>}
+      <a class="q-btn q-btn-plain q-btn-s" href={url('projects/')}>all projects</a>
+    </div>
+  </section>
+
+  {versions.map((v) => (
+    <section class="section" id={v.version}>
+      <div class="section-head">
+        <h2 class="heading-1">{v.version} · {v.title}</h2>
+        <span class="ui-s">
+          {v.status === 'released' ? `released ${fmtDate(v.released)}` : v.status}
+          {v.tag && v.repo && <> · <a href={`${v.repo.replace(/\.git$/, '')}/releases/tag/${v.tag}`}>tag {v.tag}</a></>}
+        </span>
+      </div>
+      {v.rationale && (
+        <aside class="q-callout q-callout-intuition">
+          <div class="q-callout-tab"><Glyph name="motivation" size={14} /> Why this version</div>
+          <div class="q-callout-body"><p>{v.rationale}</p></div>
+        </aside>
+      )}
+      <ul class="tiles">
+        {v.features.map((id) => {
+          const f = byId.get(id);
+          if (!f) return null;
+          return (
+            <li id={f.id}>
+              <div class="q-tile q-tile-raised">
+                <div class="q-tile-kicker"><Glyph name="property" size={16} /><span>{f.id}</span></div>
+                <h3 class="q-tile-title">{f.title}</h3>
+                {f.video && (
+                  <video class="spool-film" controls preload="metadata" src={url(f.video)} style="width:100%;border-radius:6px;margin:8px 0;background:#000"></video>
+                )}
+                {v.why?.[id] ? <div class="q-tile-body">{v.why[id]}</div> : f.body && <div class="q-tile-body">{f.body}</div>}
+                <div class="q-tile-meta">
+                  <StateBadge state={STATUS[f.status]?.state ?? 'open'}>{STATUS[f.status]?.word ?? f.status}</StateBadge>
+                  {f.commit && <Ket>{f.commit.slice(0, 7)}</Ket>}
+                  {f.thread && threadTitle(f.thread) && <a href={url(`projects/${p.slug}/threads/${f.thread}/`)}>from a thread</a>}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+
+  <section class="section" id="feature-store">
+    <div class="section-head">
+      <h2 class="heading-1">Feature store</h2>
+      <span class="ui-s">{plural(open.length, 'idea')} waiting, gathered while reading</span>
+    </div>
+    <ul class="tiles">
+      {open.map((f) => (
+        <li id={f.id}>
+          <div class="q-tile q-tile-raised">
+            <div class="q-tile-kicker"><Glyph name="state" size={16} /><span>{f.id}</span></div>
+            <h3 class="q-tile-title">{f.title}</h3>
+            {f.body && <div class="q-tile-body">{f.body.length > 280 ? f.body.slice(0, 280) + '…' : f.body}</div>}
+            <div class="q-tile-meta">
+              <StateBadge state={STATUS[f.status]?.state ?? 'open'}>{STATUS[f.status]?.word ?? f.status}</StateBadge>
+              {f.source?.url && <a href={f.source.url} rel="noopener">{domainOf(f.source.url)}</a>}
+              {f.thread && threadTitle(f.thread) && <a href={url(`projects/${p.slug}/threads/${f.thread}/`)}>thread</a>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section" id="threads">
+    <div class="section-head">
+      <h2 class="heading-1">Threads</h2>
+      <span class="ui-s">Questions I followed, with AI on one side and the web on the other</span>
+    </div>
+    <ul class="tiles">
+      {p.threads.map((t) => (
+        <li>
+          <a class="q-tile q-tile-raised is-link" href={url(`projects/${p.slug}/threads/${t.id}/`)}>
+            <div class="q-tile-kicker"><Glyph name="relationship" size={16} /><span>Thread</span></div>
+            <h3 class="q-tile-title">{t.title}</h3>
+            <div class="q-tile-meta">
+              <span class="numeral">{fmtDate(t.created)}</span>
+              {t.sources.length > 0 && <span>{plural(t.sources.length, 'source')}</span>}
+              <span class="go">read <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ARROW} /></span>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>

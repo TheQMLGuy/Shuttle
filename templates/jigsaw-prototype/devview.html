@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev view</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #F2F0EA; font-family: 'Nunito', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; color: #26231D; overflow: hidden; }
+  @keyframes jigpulse { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
+  @keyframes popin { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  .app { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 18px; border-bottom: 3px solid #201D17; background: #F2F0EA; }
+  header .name { font-size: 19px; font-weight: 900; white-space: nowrap; }
+  header .what { font-size: 11.5px; font-weight: 700; color: #726A5C; flex: 1 1 420px; min-width: 300px; line-height: 1.35; }
+  .legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .chip { font-size: 10.5px; font-weight: 800; color: #5C5340; background: #FFFFFF; border: 2px solid #D8D0BF; border-radius: 999px; padding: 2px 9px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .btn { font-family: inherit; font-size: 12px; font-weight: 900; border-radius: 10px; padding: 6px 13px; cursor: pointer; border: 2px solid rgba(0,0,0,.28); border-bottom-width: 4px; background: #FFFFFF; color: #5C5340; white-space: nowrap; }
+  .btn.hot { background: #E0813C; color: #FFFFFF; }
+  .btn.on { background: #34303B; color: #FFFFFF; }
+  .btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+  .btn[disabled] { opacity: .4; cursor: default; }
+
+  main { --cast: 300px; --code: 450px; display: grid; grid-template-columns: var(--cast) minmax(0, 1fr) var(--code); min-height: 0; }
+  @media (max-width: 1500px) { main { --cast: 250px; --code: 380px; } }
+  main.no-cast { grid-template-columns: 0 minmax(0, 1fr) var(--code); }
+  main.no-code { grid-template-columns: var(--cast) minmax(0, 1fr) 0; }
+  main.no-cast.no-code { grid-template-columns: 0 minmax(0, 1fr) 0; }
+  .side { overflow-y: auto; background: #EAE6DC; min-height: 0; }
+  .castpane { border-right: 3px solid #201D17; padding: 10px 12px 30px; }
+  main.no-cast .castpane, main.no-code .codepane { display: none; }
+  .label { font-size: 11px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; color: #78705F; margin: 12px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .label small { font-size: 10.5px; letter-spacing: 0; text-transform: none; font-weight: 700; color: #948B78; }
+
+  .castcard { position: relative; background: #FFFFFF; border: 2px solid #D8D0BF; border-bottom-width: 5px; border-radius: 14px; padding: 8px 10px 10px; margin-bottom: 10px; }
+  .castcard .top { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .castcard .cname { font-size: 14px; font-weight: 900; }
+  .castcard .crole { font-size: 11px; font-weight: 700; color: #726A5C; }
+  .castcard .pieces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .castcard .tile { cursor: pointer; border-radius: 8px; padding: 2px; }
+  .castcard .tile:hover { background: #F6F1E6; }
+  .castcard .nums { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+  .num { font-size: 10px; font-weight: 900; color: #FFFFFF; border-radius: 6px; padding: 1px 6px; cursor: default; }
+  .datarow { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; background: #FFFFFF; border: 2px solid #D8D0BF; border-radius: 10px; padding: 5px 8px; margin-bottom: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .center { display: grid; grid-template-rows: minmax(0, 40fr) minmax(0, 60fr); min-height: 0; min-width: 0; }
+  .screenwrap { position: relative; padding: 10px 14px 8px; border-bottom: 3px solid #201D17; background: #F2F0EA; min-height: 0; display: flex; flex-direction: column; }
+  .screenwrap iframe { flex: 1; width: 100%; border: 3px solid #201D17; border-bottom-width: 6px; border-radius: 16px; background: #F2F0EA; }
+  .stagewrap { position: relative; display: flex; flex-direction: column; min-height: 0; background-color: #EBE7DC; background-image: radial-gradient(#DAD3C1 1.5px, transparent 1.5px); background-size: 22px 22px; }
+  .stagehead { display: flex; align-items: center; gap: 10px; padding: 8px 14px 0; }
+  .stagehead .label { margin: 0; }
+  #stage { flex: 1; width: 100%; min-height: 0; }
+  .transport { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; }
+  .transport input[type=range] { flex: 1; accent-color: #E0813C; }
+  .now { font-size: 12.5px; font-weight: 800; color: #5C5340; padding: 0 14px 8px; min-height: 18px; }
+  .now b { color: #26231D; }
+
+  .codepane { border-left: 3px solid #201D17; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .code { background: #241F2C; border: 3px solid #17131E; border-radius: 16px; padding: 10px 0 10px; max-height: 42vh; overflow: auto; }
+  .codehead { display: flex; align-items: baseline; gap: 10px; padding: 0 14px 7px; }
+  .codehead .file { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #B6ADC9; }
+  .codehead .fn { font-size: 11px; font-weight: 700; color: #7C7392; }
+  .ln { display: flex; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; color: #E7E2F1; padding: 0 14px 0 0; border-left: 4px solid transparent; }
+  .ln .no { color: #6A6280; width: 34px; text-align: right; padding-right: 10px; flex-shrink: 0; user-select: none; }
+  .ln.hot { background: rgba(232, 178, 58, .18); border-left-color: #E8B23A; }
+  .ln .kw { color: #9DB8F0; } .ln .str { color: #C8E6B8; } .ln .cm { color: #7E7695; font-style: italic; } .ln .def { color: #E0B87A; font-weight: 700; } .ln .num2 { color: #F2B8A0; }
+  .card { background: #FFFFFF; border: 2px solid #D8D0BF; border-radius: 12px; overflow: hidden; }
+  .cardhead { padding: 7px 12px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #78705F; border-bottom: 1px solid #F0ECE2; display: flex; gap: 8px; align-items: center; }
+  #puzzle { width: 100%; display: block; }
+  .values { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .val { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+  .val .k { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #7A5AA8; white-space: nowrap; }
+  .val .v { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #2B2620; word-break: break-word; }
+  .val.changed .v { background: #FFF3BF; border-radius: 4px; padding: 0 3px; }
+  .muted { font-size: 12px; font-weight: 700; color: #A79E8B; font-style: italic; }
+
+  footer { display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-top: 3px solid #201D17; background: #FBF7EE; min-height: 64px; }
+  footer .pe { font-size: 10px; font-weight: 900; letter-spacing: .14em; color: #B0602A; flex-shrink: 0; width: 92px; line-height: 1.3; }
+  footer .text { flex: 1; min-width: 0; }
+  footer .ttl { font-size: 14px; font-weight: 900; color: #26231D; margin-bottom: 2px; }
+  footer .body { font-size: 13px; font-weight: 700; color: #5C5340; line-height: 1.5; max-height: 22vh; overflow-y: auto; }
+  footer .tour { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  footer select { font-family: inherit; font-size: 12px; font-weight: 800; border: 2px solid #D8D0BF; border-radius: 9px; padding: 4px 6px; background: #FFF; color: #5C5340; max-width: 200px; }
+  .prog { font-size: 11px; font-weight: 800; color: #948B78; white-space: nowrap; }
+
+  .focus { position: fixed; pointer-events: none; border: 3px solid #E8B23A; border-radius: 14px; animation: jigpulse .85s ease-in-out infinite; z-index: 50; display: none; }
+  svg text { font-family: 'Nunito', 'Segoe UI', sans-serif; }
+  svg .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+  .glow { animation: jigpulse .85s ease-in-out infinite; }
+  .appear { animation: popin .35s ease-out; }
+  [data-target] { cursor: pointer; }
+
+  /* ---------- adjustable panes ---------- */
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .app > header { flex: 0 0 auto; }
+  .split { display: flex; min-width: 0; min-height: 0; }
+  .split.h { flex-direction: row; }
+  .split.v { flex-direction: column; }
+  #main { padding: 4px 4px 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #F2F0EA; border: 3px solid #201D17; border-bottom-width: 5px; border-radius: 14px; overflow: hidden; }
+  .pane.dark { background: #241F2C; border-color: #17131E; }
+  .phead { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-bottom: 2px solid #201D17; background: #EAE6DC; flex-shrink: 0; min-width: 0; }
+  .pane.dark .phead { background: #2C2636; border-bottom-color: #17131E; }
+  .pane.dark .ptitle { color: #B6ADC9; font-family: 'JetBrains Mono', monospace; letter-spacing: 0; text-transform: none; font-size: 12px; }
+  .pane.dark .phead small { color: #7C7392; }
+  .ptitle { font-size: 11px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; color: #78705F; white-space: nowrap; }
+  .phead small { font-size: 10.5px; font-weight: 700; color: #948B78; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pbtns { display: flex; gap: 4px; margin-left: auto; flex-shrink: 0; }
+  .pbtn { width: 24px; height: 22px; border-radius: 7px; border: 2px solid rgba(0,0,0,.25); border-bottom-width: 3px; background: #FFFFFF; color: #5C5340; font: 900 12px 'Nunito', sans-serif; cursor: pointer; padding: 0; line-height: 1; }
+  .pbtn:hover { background: #F6E9DA; }
+  .pbody { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+  .pane.collapsed .pbody { display: none; }
+  .split.h > .pane.collapsed { flex: 0 0 38px !important; }
+  .split.h > .pane.collapsed .phead { writing-mode: vertical-rl; height: 100%; border-bottom: 0; padding: 8px 4px; }
+  .split.h > .pane.collapsed .phead small { display: none; }
+  .split.v > .pane.collapsed { flex: 0 0 auto !important; }
+  .pane.maxed { position: fixed; inset: 62px 10px 10px 10px; z-index: 40; box-shadow: 0 24px 70px rgba(0,0,0,.35); flex: none !important; }
+  .gutter { flex: 0 0 8px; position: relative; touch-action: none; }
+  .gutter.gh { cursor: col-resize; }
+  .gutter.gv { cursor: row-resize; }
+  .gutter::after { content: ''; position: absolute; border-radius: 4px; }
+  .gutter.gh::after { top: 30%; bottom: 30%; left: 2px; right: 2px; background: rgba(32,29,23,.12); }
+  .gutter.gv::after { left: 30%; right: 30%; top: 2px; bottom: 2px; background: rgba(32,29,23,.12); }
+  .gutter:hover::after, .gutter.active::after { background: #E8B23A; top: 0; bottom: 0; left: 0; right: 0; }
+  body.dragging { user-select: none; }
+  body.dragging iframe { pointer-events: none; }
+  .castbody { padding: 10px 12px 24px; background: #EAE6DC; }
+  .screenbody { display: flex; padding: 8px; }
+  .screenbody iframe { flex: 1; width: 100%; height: 100%; border: 2px solid #D8D0BF; border-radius: 12px; background: #F2F0EA; }
+  .stagebody { display: flex; flex-direction: column; background-color: #EBE7DC; background-image: radial-gradient(#DAD3C1 1.5px, transparent 1.5px); background-size: 22px 22px; }
+  .stagebody #stage { flex: 1; min-height: 120px; width: 100%; }
+  .stagebody .transport { flex-wrap: wrap; }
+  .codebody { padding: 8px 0; }
+  .puzzlebody { background: #FFFFFF; }
+  .puzzlebody #puzzle { width: 100%; height: auto; display: block; }
+  #valuespane .pbody { background: #FFFFFF; }
+  .plainpane { margin: 0 4px 4px; background: #FBF7EE; }
+  .plainpane .phead { background: #F6EFE0; }
+  .plainbody { display: flex; align-items: flex-start; gap: 14px; padding: 8px 14px; }
+  .plainbody .text { flex: 1; min-width: 0; }
+  .plainbody .ttl { font-size: 14px; font-weight: 900; color: #26231D; margin-bottom: 2px; }
+  .plainbody .body { font-size: 13px; font-weight: 700; color: #5C5340; line-height: 1.5; }
+  .plainbody .tour { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app split v" data-split="page">
+  <header>
+    <div class="name" id="title">Dev view</div>
+    <div class="what">Every <b>kind of character</b> is a stick figure: the <b>colour of its clothes</b> is its class, the <b>number on its shirt</b> which object it is. The <b>jigsaw pieces</b> in its hands are what it can do: left sockets take things in, the right tab gives one back, and the <b>shape</b> says what kind of thing.</div>
+    <div class="legend" id="legend"></div>
+    <button class="btn" id="layout-reset" title="Put every pane back to its first size">Reset layout</button>
+    <button class="btn hot" id="tour-start">Walkthrough</button>
+  </header>
+
+  <div class="split h" data-split="cols" id="main">
+    <section class="pane" data-pane="cast" id="castpane">
+      <div class="phead"><span class="ptitle">The cast</span><small>who is who, and what each one can do</small></div>
+      <div class="pbody castbody"><div id="cast"></div><div class="label">What they work on <small>data</small></div><div id="data"></div></div>
+    </section>
+    <div class="split v" data-split="center">
+      <section class="pane" data-pane="screen" id="screenwrap">
+        <div class="phead"><span class="ptitle">The screen</span><small>use it as usual: every action plays out on the stage</small></div>
+        <div class="pbody screenbody"><iframe id="screen" src="/app"></iframe></div>
+      </section>
+      <section class="pane" data-pane="stage" id="stagewrap">
+        <div class="phead"><span class="ptitle">The stage</span><small id="stage-sub">press something on the screen</small></div>
+        <div class="pbody stagebody">
+          <svg id="stage"></svg>
+          <div class="now" id="now"></div>
+          <div class="transport">
+            <button class="btn" id="t-start" title="Back to the start">⏮</button>
+            <button class="btn" id="t-back" title="One step back">◀</button>
+            <button class="btn hot" id="t-play" title="Play / pause">▶ Play</button>
+            <button class="btn" id="t-next" title="One step on">▶</button>
+            <button class="btn" id="t-end" title="To the end">⏭</button>
+            <input type="range" id="t-slider" min="0" max="0" value="0">
+            <span class="prog" id="t-prog"></span>
+            <button class="btn" id="t-speed" title="Speed">1×</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="split v" data-split="right">
+      <section class="pane dark" data-pane="code" id="codebox">
+        <div class="phead"><span class="ptitle" id="code-file">The code</span><small id="code-fn">follows along</small></div>
+        <div class="pbody codebody"><div id="code"></div></div>
+      </section>
+      <section class="pane" data-pane="puzzle" id="puzzlecard">
+        <div class="phead"><span class="ptitle">How the pieces fit</span><small id="puzzle-sub"></small></div>
+        <div class="pbody puzzlebody"><svg id="puzzle"></svg></div>
+      </section>
+      <section class="pane" data-pane="values" id="valuespane">
+        <div class="phead"><span class="ptitle">Right now</span><small>the values at this step</small></div>
+        <div class="pbody"><div class="values" id="values"><div class="muted">The values at each step show here.</div></div></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="pane plainpane" data-pane="plain" id="plainpane">
+    <div class="phead"><span class="ptitle" style="color:#B0602A">Plain English</span><small>what you are looking at, and how it fits the whole</small></div>
+    <div class="pbody plainbody">
+      <div class="text"><div class="ttl" id="pe-title"></div><div class="body" id="pe-body">Hover over any figure, piece or part of the screen to read what it is and how it fits in.</div></div>
+      <div class="tour" id="tour" style="display:none">
+        <select id="tour-chapter"></select>
+        <span class="prog" id="tour-prog"></span>
+        <button class="btn" id="tour-back">◀ Back</button>
+        <button class="btn hot" id="tour-show">Show me</button>
+        <button class="btn" id="tour-next">Next ▶</button>
+        <button class="btn" id="tour-close">Close</button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="focus" id="focus"></div>
+
+<script>
+// ===================== shapes: realistic jigsaw pieces =====================
+const KNOB = { list: 'round', dict: 'square', set: 'triangle', number: 'hex', text: 'arch', bool: 'round', none: null, object: 'keyhole', any: 'round' };
+const KIND_WORD = { list: 'a list', dict: 'a table of named values', set: 'a set', number: 'a number', text: 'text', bool: 'yes or no', none: 'nothing', object: 'one of the characters', any: 'something' };
+const DARK = '#201D17';
+
+function knob(pt, c, S, dir, shape) {
+  const P = (t, h) => pt(c + t * S, h * S * dir).map((n) => n.toFixed(1)).join(',');
+  const shoulderL = `L${P(-0.19, 0)} C${P(-0.10, 0)} ${P(-0.055, 0.025)} ${P(-0.075, 0.075)}`;
+  const shoulderR = `C${P(0.055, 0.025)} ${P(0.10, 0)} ${P(0.19, 0)}`;
+  switch (shape) {
+    case 'square':
+      return `${shoulderL} L${P(-0.15, 0.095)} Q${P(-0.175, 0.10)} ${P(-0.175, 0.13)} L${P(-0.175, 0.255)} Q${P(-0.175, 0.29)} ${P(-0.14, 0.29)} L${P(0.14, 0.29)} Q${P(0.175, 0.29)} ${P(0.175, 0.255)} L${P(0.175, 0.13)} Q${P(0.175, 0.10)} ${P(0.15, 0.095)} L${P(0.075, 0.075)} ${shoulderR}`;
+    case 'triangle':
+      return `${shoulderL} L${P(-0.17, 0.105)} Q${P(-0.205, 0.12)} ${P(-0.18, 0.15)} L${P(-0.025, 0.305)} Q${P(0, 0.325)} ${P(0.025, 0.305)} L${P(0.18, 0.15)} Q${P(0.205, 0.12)} ${P(0.17, 0.105)} L${P(0.075, 0.075)} ${shoulderR}`;
+    case 'hex':
+      return `${shoulderL} L${P(-0.16, 0.11)} L${P(-0.175, 0.15)} L${P(-0.095, 0.29)} L${P(0.095, 0.29)} L${P(0.175, 0.15)} L${P(0.16, 0.11)} L${P(0.075, 0.075)} ${shoulderR}`;
+    case 'arch':
+      return `${shoulderL} C${P(-0.22, 0.11)} ${P(-0.22, 0.24)} ${P(-0.09, 0.25)} L${P(0.09, 0.25)} C${P(0.22, 0.24)} ${P(0.22, 0.11)} ${P(0.075, 0.075)} ${shoulderR}`;
+    case 'keyhole':
+      return `${shoulderL} L${P(-0.11, 0.12)} C${P(-0.17, 0.15)} ${P(-0.15, 0.30)} ${P(0, 0.30)} C${P(0.15, 0.30)} ${P(0.17, 0.15)} ${P(0.11, 0.12)} L${P(0.075, 0.075)} ${shoulderR}`;
+    default:
+      return `${shoulderL} C${P(-0.165, 0.12)} ${P(-0.155, 0.275)} ${P(0, 0.275)} C${P(0.155, 0.275)} ${P(0.165, 0.12)} ${P(0.075, 0.075)} ${shoulderR}`;
+  }
+}
+
+function edge(x0, y0, x1, y1, knobs) {
+  const L = Math.hypot(x1 - x0, y1 - y0);
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = uy, ny = -ux;
+  const pt = (t, h) => [x0 + ux * t + nx * h, y0 + uy * t + ny * h];
+  let d = '';
+  for (const k of [...knobs].filter((k) => k.shape).sort((a, b) => a.pos - b.pos)) d += ' ' + knob(pt, k.pos * L, k.size, k.dir, k.shape);
+  return `${d} L${x1.toFixed(1)},${y1.toFixed(1)}`;
+}
+
+function piecePath(w, h, sides) {
+  const r = 8;
+  return `M${r},0` + edge(r, 0, w - r, 0, sides.top || []) + ` Q${w},0 ${w},${r}` + edge(w, r, w, h - r, sides.right || []) +
+    ` Q${w},${h} ${w - r},${h}` + edge(w - r, h, r, h, sides.bottom || []) + ` Q0,${h} 0,${h - r}` + edge(0, h - r, 0, r, sides.left || []) + ` Q0,0 ${r},0 Z`;
+}
+
+// one function as a piece: its parameters are sockets on the left, what it gives back a tab on the right
+function pieceShape(p, w = 170) {
+  const n = p.params.length;
+  const h = Math.max(70, 30 * n + 40);
+  const S = Math.min(70, (h - 16) / Math.max(1, n) * 1.7);
+  const left = p.params.map((q, i) => ({ pos: 1 - (i + 1) / (n + 1), dir: -1, size: S, shape: KNOB[q.kind] || 'round', name: q.name, kind: q.kind }));
+  const outShape = KNOB[p.returnsKind];
+  const right = outShape ? [{ pos: 0.5, dir: 1, size: Math.min(70, h * 0.9), shape: outShape }] : [];
+  const deco = Math.min(56, w * 0.32);
+  return { w, h, sides: { top: [{ pos: 0.62, dir: -1, size: deco, shape: 'round' }], bottom: [{ pos: 0.62, dir: 1, size: deco, shape: 'round' }], left, right }, left, right };
+}
+
+// one set of gradients and shadows for the whole page, in a drawing that is never redrawn
+const gradDone = new Set();
+function globalDefs() {
+  let defs = document.getElementById('gdefs');
+  if (!defs) {
+    document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs">
+      <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3.5" stdDeviation="1.1" flood-color="#201D17" flood-opacity=".38"/></filter>
+      <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".30"/><stop offset=".42" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    </defs></svg>`);
+    defs = document.getElementById('gdefs');
+  }
+  return defs;
+}
+function grad(colour) {
+  const id = 'g' + colour.slice(1);
+  if (!gradDone.has(id)) {
+    gradDone.add(id);
+    globalDefs().insertAdjacentHTML('beforeend', `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(colour, 0.22)}"/><stop offset="0.55" stop-color="${colour}"/><stop offset="1" stop-color="${shade(colour, -0.18)}"/></linearGradient>`);
+  }
+  return `url(#${id})`;
+}
+function svgDefs() { return globalDefs(); }
+
+// labels: 'full' (name, owner, and each socket named outside the piece), 'name' (just the name), false
+function pieceSVG(svg, p, { x = 0, y = 0, scale = 1, w = 170, glow = false, labels = 'full', target = true, extra = '' } = {}) {
+  const colour = colourOf(p.holder ? p.holder : `module:${p.module}`);
+  const s = pieceShape(p, w);
+  const d = piecePath(s.w, s.h, s.sides);
+  let g = `<g transform="translate(${x},${y}) scale(${scale})" ${target ? `data-target="piece:${esc(p.qual)}"` : ''} ${extra}>`;
+  if (glow) g += `<path d="${d}" fill="none" stroke="#E8B23A" stroke-width="9" class="glow"/>`;
+  g += `<path d="${d}" fill="${grad(colour)}" stroke="rgba(0,0,0,.42)" stroke-width="2" filter="url(#sh)"/>`;
+  g += `<path d="${d}" fill="url(#gloss)" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
+  if (labels) {
+    const big = labels === 'name';
+    g += `<text x="${s.w / 2 + 8}" y="${s.h / 2 + (big ? 7 : -2)}" text-anchor="middle" font-size="${big ? 26 : 16}" font-weight="900" fill="#FFFFFF" style="paint-order:stroke" stroke="rgba(0,0,0,.28)" stroke-width="2.5">${esc(nice(p.name))}</text>`;
+  }
+  if (labels === 'full') {
+    g += `<text x="${s.w / 2 + 8}" y="${s.h / 2 + 15}" text-anchor="middle" font-size="10.5" font-weight="800" fill="rgba(255,255,255,.88)">${esc(p.holder ? p.holder : 'engine door')}</text>`;
+    s.left.forEach((k) => {
+      const ky = s.h - 8 - k.pos * (s.h - 16);
+      g += `<text x="-${k.size * 0.30 + 4}" y="${ky + 3.5}" text-anchor="end" font-size="10" font-weight="800" class="mono" fill="#5C5340">${esc(k.name)}</text>`;
+    });
+  }
+  return g + '</g>';
+}
+
+// ===================== characters: stick figures =====================
+function figureSVG(svg, f, { x = 0, y = 0, scale = 1, glow = false, dim = false, badge = null, pieces = [], ghost = false, light = false } = {}) {
+  const colour = colourOf(f.cls);
+  const shirt = ghost ? 'none' : colour;
+  const op = dim ? 0.35 : 1;
+  let g = `<g transform="translate(${x},${y}) scale(${scale})" opacity="${op}" data-target="figure:${esc(f.key || f.cls)}" class="${f.appear ? 'appear' : ''}">`;
+  if (glow) g += `<ellipse cx="0" cy="-62" rx="52" ry="76" fill="none" stroke="#E8B23A" stroke-width="5" class="glow"/>`;
+  if (light) g += `<ellipse cx="0" cy="-62" rx="46" ry="70" fill="rgba(59,114,192,.12)" stroke="#3B72C0" stroke-width="3" class="glow"/>`;
+  const dash = ghost ? 'stroke-dasharray="5 4"' : '';
+  g += `<ellipse cx="0" cy="2" rx="26" ry="5" fill="rgba(32,29,23,.15)"/>`;
+  g += `<path d="M-8,-50 L-14,-6 M8,-50 L14,-6" stroke="${DARK}" stroke-width="5" stroke-linecap="round" fill="none" ${dash}/>`;
+  g += `<path d="M-20,-4 l-9,0 M20,-4 l9,0" stroke="${DARK}" stroke-width="6" stroke-linecap="round"/>`;
+  g += `<path d="M-30,-80 L-44,-58 M30,-80 L44,-58" stroke="${DARK}" stroke-width="5" stroke-linecap="round" fill="none" ${dash}/>`;
+  g += `<path d="M-22,-96 L-35,-85 L-29,-74 L-20,-80 L-20,-48 Q0,-44 20,-48 L20,-80 L29,-74 L35,-85 L22,-96 Q0,-90 -22,-96 Z" fill="${shirt}" stroke="${DARK}" stroke-width="3" stroke-linejoin="round" ${dash}/>`;
+  if (!ghost) g += `<path d="M-20,-80 L-20,-48 Q0,-44 20,-48 L20,-62 Q0,-56 -20,-62 Z" fill="rgba(0,0,0,.10)"/>`;
+  g += `<circle cx="0" cy="-112" r="14" fill="${ghost ? '#FFFFFF' : '#F6DDB8'}" stroke="${DARK}" stroke-width="3" ${dash}/>`;
+  if (!ghost) g += `<circle cx="-5" cy="-114" r="1.7" fill="${DARK}"/><circle cx="5" cy="-114" r="1.7" fill="${DARK}"/><path d="M-5,-106 Q0,-102 5,-106" stroke="${DARK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  g += `<text x="0" y="-61" text-anchor="middle" font-size="${f.number ? 17 : 12}" font-weight="900" fill="${ghost ? colour : '#FFFFFF'}" style="paint-order:stroke" stroke="${ghost ? 'none' : 'rgba(0,0,0,.3)'}" stroke-width="2.5">${f.number ? f.number : ghost ? '?' : ''}</text>`;
+  pieces.forEach((qual, i) => {
+    const p = S.info.pieces[qual];
+    if (!p) return;
+    const side = i % 2 === 0 ? -1 : 1;
+    const row = Math.floor(i / 2);
+    const sc = 0.52;
+    const pw = 170 * sc, ph = pieceShape(p, 170).h * sc;
+    const px = side < 0 ? -44 - pw + 6 : 44 - 6;
+    const py = -58 - ph / 2 + row * (ph + 8);
+    g += `<g transform="rotate(${side * -6} ${side < 0 ? -44 : 44} -58)">${pieceSVG(svg, p, { x: px, y: py, scale: sc, w: 170, glow: S.hot && S.hot.has(qual), labels: 'name' })}</g>`;
+  });
+  g += `<circle cx="-44" cy="-58" r="5" fill="#F6DDB8" stroke="${DARK}" stroke-width="2.5"/><circle cx="44" cy="-58" r="5" fill="#F6DDB8" stroke="${DARK}" stroke-width="2.5"/>`;
+  const name = f.key ? `${f.cls} #${f.number}` : f.cls;
+  g += `<text x="0" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="${DARK}">${esc(name)}</text>`;
+  if (f.label) g += `<text x="0" y="34" text-anchor="middle" font-size="10.5" font-weight="800" fill="#726A5C">${esc(trim(f.label, 18))}</text>`;
+  if (ghost) g += `<text x="0" y="34" text-anchor="middle" font-size="10" font-weight="800" fill="#948B78">made when needed</text>`;
+  if (badge) g += `<g transform="translate(0,-142)"><rect x="-26" y="-12" width="52" height="22" rx="11" fill="#3E9E7A" stroke="${DARK}" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF" class="mono">${esc(badge)}</text></g>`;
+  return g + '</g>';
+}
+
+// ===================== state =====================
+const S = { info: null, trace: null, label: '', cursor: 0, playing: false, speed: 1, timer: null, tour: [], tourAt: -1, hot: null, created: new Set() };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const trim = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+const nice = (name) => (name === '__init__' ? 'make' : name);
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function colourOf(who) {
+  const name = String(who || '').split('#')[0];
+  if (name.startsWith('module:')) return '#6A6377';
+  const c = S.info.classes.find((k) => k.name === name);
+  return c ? c.colour : '#6A6377';
+}
+function figureLabel(key) {
+  const f = S.info.figures.find((x) => x.key === key);
+  return f && f.label ? f.label : '';
+}
+function holderName(key) {
+  if (!key) return '';
+  if (key.startsWith('module:')) return `the engine's door`;
+  return key.replace('#', ' #');
+}
+
+// ===================== loading =====================
+async function load() {
+  S.info = await (await fetch('/api/info')).json();
+  document.title = `${S.info.title} — dev view`;
+  $('title').textContent = S.info.title;
+  initLayout();
+  $('legend').innerHTML = ['list', 'dict', 'number', 'object', 'text', 'set'].map((k) => `<span class="chip">${legendSVG(k)} ${({ list: 'list', dict: 'table', number: 'number', object: 'character', text: 'text', set: 'set' })[k]}</span>`).join('');
+  drawCast();
+  drawStage();
+  drawPuzzle();
+  buildTour();
+  // before anything happens, the code panel shows where the work starts: what the screen's main door calls
+  const door = Object.values(S.info.exposed).find((q) => S.info.pieces[q] && S.info.pieces[q].calls.length);
+  if (door) showCode(S.info.pieces[door].calls[0]);
+  const seen = localStorage.getItem('devview-toured-' + S.info.title) || Q.has('notour') || Q.has('tour');
+  if (!seen) { localStorage.setItem('devview-toured-' + S.info.title, '1'); setTimeout(() => startTour(0), 600); }
+  if (Q.has('tour')) setTimeout(() => startTour(+Q.get('tour')), 700);
+  if (Q.get('demo')) {
+    // for checking a moment of an action from outside: ?demo=tick-two,recommend&at=40
+    const run = () => Q.get('demo').split(',').forEach((a, i) => setTimeout(() => $('screen').contentWindow.postMessage({ type: 'devview-do', action: a }, location.origin), 300 + i * 400));
+    if ($('screen').contentDocument && $('screen').contentDocument.readyState === 'complete') run(); else $('screen').addEventListener('load', run, { once: true });
+  }
+}
+const Q = new URLSearchParams(location.search);
+
+function legendSVG(kind) {
+  const d = piecePath(26, 18, { right: [{ pos: 0.5, dir: 1, size: 26, shape: KNOB[kind] }] });
+  return `<svg width="38" height="20" viewBox="-2 -2 40 22"><path d="${d}" fill="#8A63C9" stroke="${DARK}" stroke-width="1.5"/></svg>`;
+}
+
+// the classes, busiest first; the engine's doors (module functions) last
+function castOrder() {
+  return [...S.info.classes].sort((a, b) => b.methods.length - a.methods.length || a.name.localeCompare(b.name));
+}
+
+function drawCast() {
+  const el = $('cast');
+  el.innerHTML = '';
+  for (const c of castOrder()) {
+    const objs = S.info.figures.filter((f) => f.class === c.name);
+    const card = document.createElement('div');
+    card.className = 'castcard';
+    const fig = `<svg width="46" height="64" viewBox="-50 -132 100 140">${figureSVG($('stage'), { cls: c.name, number: objs.length ? '' : '' }, { ghost: !objs.length })}</svg>`;
+    card.innerHTML = `<div class="top" data-target="figure:${esc(c.name)}">${fig}<div><div class="cname" style="color:${shade(c.colour, -0.2)}">${esc(c.name)}</div><div class="crole">${esc(c.role || firstSentence(c.doc))}</div></div></div>
+      <div class="pieces">${c.methods.map((q) => `<div class="tile" data-target="piece:${esc(q)}"><svg width="118" height="66" viewBox="-30 -24 230 130">${pieceSVG($('stage'), S.info.pieces[q], { w: 170, labels: 'name' })}</svg></div>`).join('')}</div>
+      <div class="nums">${objs.length ? objs.map((f) => `<span class="num" data-target="figure:${esc(f.key)}" style="background:${c.colour}">#${f.number}${f.label ? ' ' + esc(trim(f.label, 12)) : ''}</span>`).join('') : `<span class="muted">no ${esc(c.name.toLowerCase())} yet: one is made when needed</span>`}</div>`;
+    el.appendChild(card);
+  }
+  for (const m of S.info.modules) {
+    if (!m.functions.length) continue;
+    const card = document.createElement('div');
+    card.className = 'castcard';
+    card.innerHTML = `<div class="top"><div><div class="cname" style="color:#4F4A5A">The engine's doors</div><div class="crole">what the screen can ask for (${esc(m.name)})</div></div></div>
+      <div class="pieces">${m.functions.map((q) => `<div class="tile" data-target="piece:${esc(q)}"><svg width="118" height="66" viewBox="-30 -24 230 130">${pieceSVG($('stage'), S.info.pieces[q], { w: 170, labels: 'name' })}</svg></div>`).join('')}</div>`;
+    el.appendChild(card);
+  }
+  $('data').innerHTML = S.info.data.map((d) => `<div class="datarow" data-target="data:${esc(d.name)}" title="${esc(d.preview)}"><b>${esc(d.name)}</b> = ${esc(d.preview)}</div>`).join('');
+}
+
+const firstSentence = (t) => String(t || '').split(/(?<=\.)\s/)[0];
+
+// ===================== the stage =====================
+function stageFigures() {
+  // who is on stage: the busy characters in front, the rest (the ones being worked on) as a crowd behind
+  const front = [], crowd = [];
+  const inTrace = new Set();
+  if (S.trace) for (const n of S.trace.nodes) { if (n.holder && !n.holder.startsWith('module:')) inTrace.add(n.holder); }
+  for (const c of castOrder()) {
+    const busy = c.methods.some((q) => !q.endsWith('__init__')) ;
+    let objs = S.info.figures.filter((f) => f.class === c.name);
+    // in an action: only the ones taking part (the taste card made this time, not the earlier ones)
+    if (S.trace && busy && objs.length > 1) { const taking = objs.filter((f) => inTrace.has(f.key)); objs = taking.length ? taking : objs.slice(-1); }
+    else if (!S.trace && busy && objs.length > 1) objs = objs.slice(-1);
+    if (busy) {
+      if (!objs.length) front.push({ cls: c.name, ghost: true, pieces: c.methods });
+      else objs.forEach((f) => front.push({ ...f, cls: c.name, pieces: c.methods }));
+    } else objs.forEach((f) => crowd.push({ ...f, cls: c.name, pieces: [] }));
+  }
+  const doors = S.info.modules.flatMap((m) => m.functions);
+  if (doors.length) front.unshift({ cls: 'module:' + S.info.modules[0].name, key: 'module:' + S.info.modules[0].name, door: true, pieces: doors });
+  return { front, crowd };
+}
+
+function drawStage() {
+  const svg = $('stage');
+  const { front, crowd } = stageFigures();
+  const st = stepState();
+  const W = Math.max(900, front.length * 300, crowd.length * 92 + 60);
+  const H = 420;
+  let body = '';
+  const pos = {};
+  const fx = (i, n, width) => (W - width * n) / 2 + width * i + width / 2;
+  front.forEach((f, i) => { pos[f.key || f.cls] = { x: fx(i, front.length, 300), y: 205, s: 1 }; });
+  crowd.forEach((f, i) => { pos[f.key] = { x: fx(i, crowd.length, 92), y: 395, s: 0.62 }; });
+
+  // the request in progress: an arrow from who asked to who is working, with what was handed over
+  let arrows = '';
+  if (st) {
+    for (const link of st.links) {
+      const a = pos[link.from], b = pos[link.to];
+      if (!a || !b) continue;
+      arrows += handoff(a, b, link.text, link.back, link.self);
+    }
+  }
+  front.forEach((f) => {
+    const key = f.key || f.cls;
+    const p = pos[key];
+    if (f.door) {
+      body += doorSVG(svg, f, p, st && st.active === key);
+      return;
+    }
+    const created = S.trace && f.key && S.created.has(f.key) && st && !st.made.has(f.key);
+    if (created) return; // not made yet at this point of the action
+    body += figureSVG(svg, { ...f, appear: st && st.justMade === f.key }, { x: p.x, y: p.y, scale: p.s, glow: st && st.active === key, ghost: f.ghost, pieces: f.pieces, dim: st && st.active && st.active !== key && !st.involved.has(key) });
+  });
+  crowd.forEach((f) => {
+    const p = pos[f.key];
+    body += figureSVG(svg, f, { x: p.x, y: p.y, scale: p.s, light: st && st.involved.has(f.key), badge: st && st.badges[f.key], dim: st && st.active && !st.involved.has(f.key) && !st.badges[f.key] });
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H + 40}`);
+  svg.innerHTML = '';
+  svgDefs(svg);
+  svg.insertAdjacentHTML('beforeend', body + arrows);
+}
+
+function doorSVG(svg, f, p, active) {
+  let g = `<g transform="translate(${p.x},${p.y})">`;
+  if (active) g += `<rect x="-60" y="-150" width="120" height="170" rx="18" fill="none" stroke="#E8B23A" stroke-width="5" class="glow"/>`;
+  g += `<rect x="-38" y="-132" width="76" height="130" rx="10" fill="#6A6377" stroke="${DARK}" stroke-width="3"/><rect x="-30" y="-124" width="60" height="114" rx="6" fill="#7E7695"/><circle cx="20" cy="-66" r="4" fill="#E8B23A" stroke="${DARK}" stroke-width="1.5"/>`;
+  f.pieces.forEach((q, i) => { g += `<g transform="translate(${-32 + (i % 2) * 34},${-120 + Math.floor(i / 2) * 30})">${pieceSVG(svg, S.info.pieces[q], { scale: 0.3, labels: 'name', glow: S.hot && S.hot.has(q) })}</g>`; });
+  g += `<text x="0" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="${DARK}">the engine's door</text><text x="0" y="34" text-anchor="middle" font-size="10.5" font-weight="800" fill="#726A5C">where the screen knocks</text>`;
+  return g + '</g>';
+}
+
+function handoff(a, b, text, back, self) {
+  const colour = back ? '#2F7A48' : '#B0602A';
+  if (self) {
+    const x = a.x, y = a.y - 160 * a.s;
+    return `<g><path d="M${x - 30},${y + 10} C${x - 50},${y - 40} ${x + 50},${y - 40} ${x + 30},${y + 10}" stroke="${colour}" stroke-width="3" fill="none" stroke-dasharray="7 5"/>${parcel(x, y - 32, text, back)}</g>`;
+  }
+  const x1 = a.x + (b.x > a.x ? 40 : -40) * a.s, y1 = a.y - 70 * a.s, x2 = b.x + (b.x > a.x ? -36 : 36) * b.s, y2 = b.y - 80 * b.s;
+  const [sx, sy, ex, ey] = back ? [x2, y2, x1, y1] : [x1, y1, x2, y2];
+  const mx = (sx + ex) / 2, my = Math.min(sy, ey) - 60;
+  const ang = Math.atan2(ey - my, ex - mx);
+  const head = `${ex},${ey} ${ex - 12 * Math.cos(ang - 0.4)},${ey - 12 * Math.sin(ang - 0.4)} ${ex - 12 * Math.cos(ang + 0.4)},${ey - 12 * Math.sin(ang + 0.4)}`;
+  return `<g><path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" stroke="${colour}" stroke-width="3.5" fill="none" stroke-dasharray="${back ? '0' : '9 6'}"/><polygon points="${head}" fill="${colour}"/>${parcel(mx, my + 22, text, back)}</g>`;
+}
+
+function parcel(x, y, text, back) {
+  const t = trim(text, 46);
+  const w = Math.max(60, t.length * 6.6 + 24);
+  return `<g transform="translate(${x},${y})"><rect x="${-w / 2}" y="-13" width="${w}" height="26" rx="8" fill="${back ? '#E4F3E9' : '#F6E9DA'}" stroke="${back ? '#2F7A48' : '#B0602A'}" stroke-width="2.5"/><path d="M${-w / 2 + 12},-13 L${-w / 2 + 12},13" stroke="${back ? '#BBD8C6' : '#E6C9A6'}" stroke-width="2"/><text x="6" y="4.5" text-anchor="middle" font-size="11" font-weight="800" class="mono" fill="#2B2620">${esc(t)}</text></g>`;
+}
+
+// ===================== playing an action =====================
+function onTrace(msg) {
+  S.trace = msg.data.trace;
+  S.label = msg.data.label;
+  for (const k of msg.data.created || []) {
+    S.created.add(k);
+    if (!S.info.figures.find((f) => f.key === k)) S.info.figures.push({ key: k, class: k.split('#')[0], number: +k.split('#')[1] });
+  }
+  $('stage-sub').textContent = `${S.label}: ${S.trace.steps.length} steps`;
+  $('t-slider').max = Math.max(0, S.trace.steps.length - 1);
+  drawCast();
+  if (Q.has('at')) { seek(+Q.get('at')); return; }
+  seek(0);
+  play(true);
+}
+
+function stepState() {
+  if (!S.trace || !S.trace.steps.length) return null;
+  const steps = S.trace.steps, nodes = S.trace.nodes;
+  const s = steps[Math.min(S.cursor, steps.length - 1)];
+  const node = nodes[s.node];
+  const state = { step: s, node, active: node.holder, links: [], involved: new Set(), badges: {}, made: new Set(), justMade: null, hot: new Set([node.qual]) };
+  // who has been made by now, and the scores handed back so far
+  for (const n of nodes) {
+    if (n.start > S.cursor) break;
+    if (n.creates) state.made.add(n.holder);
+    if (n.creates && n.start === S.cursor) state.justMade = n.holder;
+    if (n.end !== null && n.end <= S.cursor && n.ret && n.ret.kind === 'number') {
+      const objs = Object.values(n.args).flatMap((a) => a.figures || []);
+      if (objs.length === 1) state.badges[objs[0]] = trim(n.ret.repr, 6);
+    }
+  }
+  // the request in progress, and its answer
+  const parent = node.parent !== null ? nodes[node.parent] : null;
+  const from = parent ? parent.holder : 'module:' + (S.info.modules[0] || {}).name;
+  const handed = Object.entries(node.args).map(([k, v]) => `${k} = ${v.repr}`).join(', ') || 'please';
+  if (s.kind === 'return') state.links.push({ from: node.holder, to: from, text: node.ret ? node.ret.repr : 'done', back: true, self: from === node.holder });
+  else state.links.push({ from, to: node.holder, text: handed, back: false, self: from === node.holder });
+  if (!parent) state.links = state.links.filter((l) => l.from !== l.to);
+  Object.values(node.args).forEach((a) => (a.figures || []).forEach((f) => state.involved.add(f)));
+  // the one character a step is working on right now (the film in this turn of the loop) lights up too
+  const latest = {};
+  for (let i = node.start; i <= S.cursor; i++) {
+    const x = steps[i];
+    if (x.node === node.id && x.values) Object.entries(x.values).forEach(([k, v]) => (latest[k] = v));
+  }
+  Object.values(latest).forEach((v) => { if ((v.figures || []).length === 1 && v.kind === 'object') state.involved.add(v.figures[0]); });
+  state.involved.add(node.holder);
+  if (parent) state.involved.add(parent.holder);
+  return state;
+}
+
+function seek(i) {
+  if (!S.trace) return;
+  S.cursor = Math.max(0, Math.min(i, S.trace.steps.length - 1));
+  $('t-slider').value = S.cursor;
+  $('t-prog').textContent = `${S.cursor + 1} / ${S.trace.steps.length}`;
+  const st = stepState();
+  S.hot = st ? st.hot : null;
+  drawStage();
+  drawPuzzle();
+  showCode(st.node.qual, st.step.line);
+  showValues(st);
+  $('now').innerHTML = describeStep(st);
+}
+
+function describeStep(st) {
+  const p = S.info.pieces[st.node.qual] || { name: st.node.qual };
+  const who = `<b>${esc(holderName(st.node.holder))}</b>`;
+  const s = st.step;
+  if (s.kind === 'call') {
+    const args = Object.entries(st.node.args).map(([k, v]) => `${k} = ${v.repr}`).join(', ');
+    return `${who} picks up <b>${esc(nice(p.name))}</b>${args ? ' with ' + esc(trim(args, 120)) : ''}.`;
+  }
+  if (s.kind === 'return') return `${who} hands back <b>${esc(trim(s.ret.repr, 90))}</b> from ${esc(nice(p.name))}.`;
+  const changed = Object.entries(s.values || {}).map(([k, v]) => `${k} becomes ${v.repr}`).join('; ');
+  return `${who}, in ${esc(nice(p.name))}: <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px">${esc(trim(s.code, 70))}</span>${changed ? ' → ' + esc(trim(changed, 120)) : ''}`;
+}
+
+function showValues(st) {
+  const s = st.step;
+  let rows = [];
+  if (s.kind === 'call') rows = Object.entries(st.node.args).map(([k, v]) => [k, v.repr, false]);
+  else if (s.kind === 'return') rows = [['gives back', s.ret.repr, true]];
+  else {
+    // everything this call has worked out so far, the last change marked
+    const acc = {};
+    for (let i = st.node.start; i <= S.cursor; i++) {
+      const x = S.trace.steps[i];
+      if (x.node === st.node.id && x.values) Object.entries(x.values).forEach(([k, v]) => (acc[k] = v.repr));
+    }
+    rows = Object.entries({ ...Object.fromEntries(Object.entries(st.node.args).map(([k, v]) => [k, v.repr])), ...acc }).map(([k, v]) => [k, v, s.values && k in s.values]);
+  }
+  $('values').innerHTML = rows.length ? rows.map(([k, v, c]) => `<div class="val${c ? ' changed' : ''}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('') : '<div class="muted">nothing yet</div>';
+}
+
+function play(on) {
+  S.playing = on;
+  $('t-play').textContent = on ? '⏸ Pause' : '▶ Play';
+  clearInterval(S.timer);
+  if (!on || !S.trace) return;
+  const per = Math.max(60, Math.min(600, 9000 / S.trace.steps.length)) / S.speed;
+  S.timer = setInterval(() => {
+    if (S.cursor >= S.trace.steps.length - 1) return play(false);
+    seek(S.cursor + 1);
+  }, per);
+}
+
+// ===================== code panel =====================
+function showCode(qual, line) {
+  const p = S.info.pieces[qual];
+  if (!p) return;
+  const lines = S.info.sources[p.file] || [];
+  $('code-file').textContent = p.file;
+  $('code-fn').textContent = `${p.holder ? p.holder + '.' : ''}${p.name}${line ? ` · line ${line}` : ''}`;
+  let html = '';
+  for (let n = p.start; n <= p.end; n++) html += `<div class="ln${n === line ? ' hot' : ''}" id="ln${n}"><span class="no">${n}</span><span>${colourCode(lines[n - 1] || '')}</span></div>`;
+  $('code').innerHTML = html;
+  const hot = $('code').querySelector('.ln.hot');
+  if (hot) hot.scrollIntoView({ block: 'nearest' });
+}
+
+function colourCode(line) {
+  const parts = [];
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|class|return|for|in|if|else|elif|not|and|or|import|from|continue|break|while|with|as|None|True|False|self|lambda|yield)\b|\b(\d+(?:\.\d+)?)\b/g;
+  let last = 0, m;
+  while ((m = re.exec(line))) {
+    parts.push(esc(line.slice(last, m.index)));
+    if (m[1]) parts.push(`<span class="cm">${esc(m[1])}</span>`);
+    else if (m[2]) parts.push(`<span class="str">${esc(m[2])}</span>`);
+    else if (m[3]) parts.push(`<span class="${m[3] === 'def' || m[3] === 'class' ? 'def' : 'kw'}">${esc(m[3])}</span>`);
+    else if (m[4]) parts.push(`<span class="num2">${esc(m[4])}</span>`);
+    last = re.lastIndex;
+  }
+  parts.push(esc(line.slice(last)));
+  return parts.join('');
+}
+
+// ===================== the puzzle: the action's pieces, locked together =====================
+function puzzleTree() {
+  if (S.trace && S.trace.nodes.length) {
+    const nodes = S.trace.nodes;
+    const kids = (id) => nodes.filter((n) => n.parent === id);
+    const build = (n) => ({ qual: n.qual, node: n, children: group(kids(n.id).map(build)) });
+    return nodes.filter((n) => n.parent === null).map(build);
+  }
+  const seen = new Set();
+  const build = (q) => { seen.add(q); return { qual: q, children: group((S.info.pieces[q].calls || []).filter((c) => !seen.has(c)).map(build)) }; };
+  return Object.values(S.info.exposed).filter((q) => S.info.pieces[q] && q !== 'films').map(build);
+}
+
+function group(children) {
+  const out = [];
+  for (const c of children) {
+    const last = out[out.length - 1];
+    if (last && last.qual === c.qual && !c.children.length) { last.count = (last.count || 1) + 1; last.all.push(c); }
+    else out.push({ ...c, count: 1, all: [c] });
+  }
+  return out;
+}
+
+function drawPuzzle() {
+  const svg = $('puzzle');
+  const roots = puzzleTree();
+  svg.innerHTML = '';
+  svgDefs(svg);
+  if (!roots.length) { svg.setAttribute('viewBox', '0 0 400 40'); return; }
+  let y = 10, body = '', maxW = 400;
+  const activeId = S.trace && stepState() ? stepState().node.id : null;
+  const place = (t, x, depth) => {
+    const p = S.info.pieces[t.qual];
+    if (!p) return 0;
+    const isActive = t.all ? t.all.some((c) => c.node && c.node.id === activeId) : t.node && t.node.id === activeId;
+    if (t.children.length) {
+      // a piece that asks others: a plate, with what it asks for locked in a row inside it
+      const top = y;
+      body += pieceSVG(svg, p, { x, y, w: 200, glow: isActive || (S.hot && !S.trace && S.hot.has(t.qual)) });
+      y += pieceShape(p, 200).h + 26;
+      let cx = x + 70;
+      const rowY = y;
+      let rowH = 0;
+      t.children.forEach((c, i) => {
+        const cp = S.info.pieces[c.qual];
+        if (!cp) return;
+        if (c.children.length) { const before = y; place(c, cx, depth + 1); rowH = Math.max(rowH, y - before); return; }
+        const sh = pieceShape(cp, 150);
+        const activeKid = c.all.some((k) => k.node && k.node.id === activeId);
+        for (let k = Math.min(c.count, 4) - 1; k > 0; k--) body += `<g opacity=".55">${pieceSVG(svg, cp, { x: cx + k * 6, y: rowY - k * 6, w: 150, labels: false, target: false })}</g>`;
+        body += pieceSVG(svg, cp, { x: cx, y: rowY, w: 150, glow: activeKid || (S.hot && !S.trace && S.hot.has(c.qual)) });
+        if (c.count > 1) body += `<g transform="translate(${cx + 150},${rowY - 8})"><circle r="15" fill="#E8B23A" stroke="${DARK}" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${DARK}">×${c.count}</text></g>`;
+        const n0 = c.all[0].node;
+        if (n0 && n0.ret && n0.ret.kind !== 'none') body += `<text x="${cx + 75}" y="${rowY + sh.h + 20}" text-anchor="middle" font-size="10" font-weight="800" class="mono" fill="#2F7A48">→ ${esc(trim(c.count > 1 ? c.all.map((k) => k.node.ret.repr).join(' ') : n0.ret.repr, 30))}</text>`;
+        cx += 150 + (c.count > 1 ? 40 : 22) + 64;
+        rowH = Math.max(rowH, sh.h + 30);
+        maxW = Math.max(maxW, cx + 20);
+      });
+      y = rowY + rowH + 14;
+      body = `<rect x="${x + 14}" y="${top + pieceShape(p, 200).h - 4}" width="${Math.max(220, cx - x - 10)}" height="${y - top - pieceShape(p, 200).h}" rx="16" fill="${shade(colourOf(p.holder || 'module:'), 0.78)}" stroke="${shade(colourOf(p.holder || 'module:'), 0.3)}" stroke-width="2" stroke-dasharray="6 5"/>` + body;
+      return;
+    }
+    body += pieceSVG(svg, p, { x, y, w: 170, glow: isActive });
+    y += pieceShape(p, 170).h + 16;
+  };
+  roots.forEach((r) => place(r, 86, 0));
+  svg.setAttribute('viewBox', `-4 -14 ${maxW + 30} ${y + 24}`);
+  svg.insertAdjacentHTML('beforeend', body);
+  $('puzzle-sub').textContent = S.trace ? 'of the last action' : 'as the code is written';
+}
+
+// ===================== explanations =====================
+function aboutOf(target) {
+  if (!target) return '';
+  if (S.info.abouts[target]) return S.info.abouts[target];
+  const [kind, id] = [target.split(':')[0], target.slice(target.indexOf(':') + 1)];
+  if (kind === 'piece') {
+    const p = S.info.pieces[id];
+    if (!p) return '';
+    const takes = p.params.map((q) => `${q.name} (${KIND_WORD[q.kind]})`).join(', ');
+    return `${p.doc || 'A piece of ' + (p.holder || 'the engine') + '.'} It takes ${takes || 'nothing'} and gives back ${KIND_WORD[p.returnsKind]}.`;
+  }
+  if (kind === 'figure') {
+    const name = id.split('#')[0];
+    const c = S.info.classes.find((k) => k.name === name);
+    const base = S.info.abouts['figure:' + name] || (c ? c.doc : '');
+    return id.includes('#') ? `${id.replace('#', ' #')}${figureLabel(id) ? ' (' + figureLabel(id) + ')' : ''}: one ${name}. ${base}` : base;
+  }
+  if (kind === 'data') { const d = S.info.data.find((x) => x.name === id); return d ? `${id} = ${d.preview}` : ''; }
+  return '';
+}
+
+function titleOf(target) {
+  if (!target) return '';
+  const [kind, id] = [target.split(':')[0], target.slice(target.indexOf(':') + 1)];
+  if (kind === 'piece') { const p = S.info.pieces[id]; return p ? `${p.holder ? p.holder + ' · ' : ''}${nice(p.name)}` : id; }
+  if (kind === 'figure') return id.replace('#', ' #');
+  if (kind === 'joint') return id.split('>').map((q) => nice(q.split('.').pop())).join(' → ');
+  return id;
+}
+
+let hoverTimer = 0;
+function showPlain(title, body) { $('pe-title').textContent = title || ''; $('pe-body').textContent = body || ''; }
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-target]');
+  if (!el) return;
+  clearTimeout(hoverTimer);
+  const t = el.getAttribute('data-target');
+  showPlain(titleOf(t), aboutOf(t) || '');
+});
+document.addEventListener('mouseout', (e) => {
+  if (!e.target.closest('[data-target]')) return;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(restorePlain, 250);
+});
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-target]');
+  if (!el) return;
+  const t = el.getAttribute('data-target');
+  if (t.startsWith('piece:')) { S.hot = new Set([t.slice(6)]); showCode(t.slice(6)); if (!S.trace) { drawPuzzle(); drawStage(); } }
+});
+function restorePlain() {
+  if (S.tourAt >= 0) return showTourText();
+  showPlain('', 'Hover over any figure, piece or part of the screen to read what it is and how it fits in.');
+}
+
+// parts of the screen, explained on hover too
+$('screen').addEventListener('load', () => {
+  const doc = $('screen').contentDocument;
+  doc.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-piece]'); if (el) { clearTimeout(hoverTimer); showPlain(`On the screen: ${el.dataset.piece}`, aboutOf('app:' + el.dataset.piece) || S.info.abouts['app:' + el.dataset.piece] || ''); } });
+  doc.addEventListener('mouseout', (e) => { if (e.target.closest('[data-piece]')) { clearTimeout(hoverTimer); hoverTimer = setTimeout(restorePlain, 250); } });
+});
+
+// ===================== the walkthrough =====================
+function buildTour() {
+  S.tour = [];
+  for (const ch of S.info.chapters) ch.steps.forEach((s) => S.tour.push({ ...s, chapter: ch.title }));
+  if (!S.tour.length) autoTour();
+  $('tour-chapter').innerHTML = [...new Set(S.tour.map((s) => s.chapter))].map((c) => `<option>${esc(c)}</option>`).join('');
+}
+
+function autoTour() {
+  // no story written: walk the cast, each with what it holds, then the data
+  S.tour.push({ chapter: 'The big picture', title: S.info.title, text: S.info.intro || 'What this app does, as a cast of characters.', target: 'pane:stage' });
+  for (const c of castOrder()) {
+    S.tour.push({ chapter: 'The cast', title: c.name, text: '', target: 'figure:' + c.name });
+    c.methods.forEach((q) => S.tour.push({ chapter: 'The cast', title: `${c.name} · ${nice(S.info.pieces[q].name)}`, text: '', target: 'piece:' + q }));
+  }
+}
+
+function startTour(i) { S.tourAt = i; $('tour').style.display = 'flex'; goTour(i); }
+function goTour(i) {
+  S.tourAt = Math.max(0, Math.min(i, S.tour.length - 1));
+  const s = S.tour[S.tourAt];
+  $('tour-chapter').value = s.chapter;
+  $('tour-prog').textContent = `${S.tourAt + 1} of ${S.tour.length}`;
+  $('tour-back').disabled = S.tourAt === 0;
+  $('tour-next').disabled = S.tourAt === S.tour.length - 1;
+  $('tour-show').style.display = s.show ? '' : 'none';
+  showTourText();
+  pointAt(s.target);
+}
+function showTourText() {
+  const s = S.tour[S.tourAt];
+  showPlain(`${s.chapter} · ${s.title}`, s.text || aboutOf(s.target));
+}
+function closeTour() { S.tourAt = -1; $('tour').style.display = 'none'; $('focus').style.display = 'none'; S.hot = null; restorePlain(); if (S.trace) seek(S.cursor); else { drawStage(); drawPuzzle(); } }
+
+function frame(el, pad = 4) {
+  const f = $('focus');
+  if (!el) { f.style.display = 'none'; return; }
+  const r = el.getBoundingClientRect();
+  Object.assign(f.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+}
+
+function pointAt(target) {
+  frame(null);
+  if (!target) return;
+  const [kind, id] = [target.split(':')[0], target.slice(target.indexOf(':') + 1)];
+  const panes = { screen: 'screenwrap', stage: 'stagewrap', cast: 'castpane', code: 'codebox', puzzle: 'puzzlecard' };
+  if (kind === 'pane') {
+    collapsePane(id, false, false);
+    return frame($(panes[id]));
+  }
+  if (kind === 'app') {
+    const doc = $('screen').contentDocument;
+    const el = doc && doc.querySelector(`[data-piece="${CSS.escape(id)}"]`);
+    if (!el) return frame($('screenwrap'));
+    const fr = $('screen').getBoundingClientRect(), r = el.getBoundingClientRect();
+    const f = $('focus');
+    Object.assign(f.style, { display: 'block', left: fr.left + 3 + r.left - 4 + 'px', top: fr.top + 3 + r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+    return;
+  }
+  if (kind === 'piece' || kind === 'joint') {
+    const quals = kind === 'piece' ? [id] : id.split('>');
+    S.hot = new Set(quals);
+    showCode(quals[quals.length - 1]);
+    setPane('code', true);
+    // in the last action: jump to where it happens, so the stage shows it at work
+    if (S.trace) {
+      const n = S.trace.nodes.find((x) => x.qual === quals[quals.length - 1] && (kind === 'piece' || (x.parent !== null && S.trace.nodes[x.parent].qual === quals[0])));
+      if (n) { play(false); seek(n.start); S.hot = new Set(quals); drawStage(); drawPuzzle(); return frame($('stagewrap')); }
+    }
+    drawStage(); drawPuzzle();
+    return frame($('puzzlecard'));
+  }
+  if (kind === 'figure') {
+    const name = id.split('#')[0];
+    S.hot = new Set((S.info.classes.find((c) => c.name === name) || { methods: [] }).methods);
+    drawStage();
+    const cards = [...document.querySelectorAll('#cast .castcard')].find((c) => c.querySelector(`[data-target="figure:${CSS.escape(name)}"]`));
+    if (cards) { setPane('cast', true); cards.scrollIntoView({ block: 'nearest' }); }
+    return frame($('stagewrap'));
+  }
+}
+
+function setPane(which, on) {
+  (which === 'code' ? ['code', 'puzzle'] : [which]).forEach((n) => collapsePane(n, !on, false));
+}
+
+// ===================== wiring =====================
+window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'devview-trace') onTrace(e.data); });
+$('t-play').onclick = () => play(!S.playing);
+$('t-back').onclick = () => { play(false); seek(S.cursor - 1); };
+$('t-next').onclick = () => { play(false); seek(S.cursor + 1); };
+$('t-start').onclick = () => { play(false); seek(0); };
+$('t-end').onclick = () => { play(false); if (S.trace) seek(S.trace.steps.length - 1); };
+$('t-slider').oninput = (e) => { play(false); seek(+e.target.value); };
+$('t-speed').onclick = () => { S.speed = S.speed >= 4 ? 0.5 : S.speed * 2; $('t-speed').textContent = S.speed + '×'; if (S.playing) play(true); };
+$('tour-start').onclick = () => startTour(0);
+$('tour-next').onclick = () => goTour(S.tourAt + 1);
+$('tour-back').onclick = () => goTour(S.tourAt - 1);
+$('tour-close').onclick = closeTour;
+$('tour-show').onclick = () => { const s = S.tour[S.tourAt]; if (s.show) $('screen').contentWindow.postMessage({ type: 'devview-do', action: s.show }, location.origin); };
+$('tour-chapter').onchange = (e) => goTour(S.tour.findIndex((s) => s.chapter === e.target.value));
+window.addEventListener('resize', () => { if (S.tourAt >= 0) pointAt(S.tour[S.tourAt].target); });
+document.addEventListener('keydown', (e) => {
+  if (S.tourAt < 0 || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowRight') goTour(S.tourAt + 1);
+  if (e.key === 'ArrowLeft') goTour(S.tourAt - 1);
+});
+
+// ===================== adjustable panes =====================
+// Every region is a pane: drag the gutters between them, collapse (–) or maximise (⤢) any one, double-click
+// a title to maximise it, Esc to put it back. Sizes are remembered for this prototype.
+const DEFAULT_W = { page: [6, 1.15], cols: [1.25, 3.4, 1.9], center: [2, 3], right: [3, 2.4, 1.1] };
+const layoutKey = () => 'devview-layout-' + (S.info ? S.info.title : 'prototype');
+const splitKids = (sp) => [...sp.children].filter((c) => !c.classList.contains('gutter') && c.tagName !== 'HEADER');
+const sizeOf = (k) => { k.style.flex = `${(+k.dataset.w).toFixed(4)} 1 0px`; };
+const paneEl = (name) => document.querySelector(`.pane[data-pane="${name}"]`);
+
+function initLayout() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(layoutKey()) || '{}'); } catch (e) { saved = {}; }
+  document.querySelectorAll('.split').forEach((sp) => {
+    const kids = splitKids(sp);
+    const key = sp.dataset.split;
+    const w = saved.w && saved.w[key] && saved.w[key].length === kids.length ? saved.w[key] : DEFAULT_W[key] || kids.map(() => 1);
+    kids.forEach((k, i) => {
+      k.dataset.w = w[i] || 1;
+      sizeOf(k);
+      if (i < kids.length - 1 && !(k.nextElementSibling && k.nextElementSibling.classList.contains('gutter'))) k.after(makeGutter(sp));
+    });
+  });
+  document.querySelectorAll('.pane').forEach(addPaneButtons);
+  (saved.c || []).forEach((name) => collapsePane(name, true, false));
+}
+
+function makeGutter(sp) {
+  const g = document.createElement('div');
+  const horiz = sp.classList.contains('h');
+  g.className = 'gutter ' + (horiz ? 'gh' : 'gv');
+  g.title = 'Drag to resize';
+  g.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const a = g.previousElementSibling, b = g.nextElementSibling;
+    [a, b].forEach((x) => x.classList.contains('pane') && x.classList.contains('collapsed') && collapsePane(x.dataset.pane, false, false));
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const total = horiz ? ra.width + rb.width : ra.height + rb.height;
+    const wsum = +a.dataset.w + +b.dataset.w;
+    const start = horiz ? e.clientX : e.clientY;
+    const a0 = horiz ? ra.width : ra.height;
+    try { g.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that cannot be held still drags */ }
+    g.classList.add('active');
+    document.body.classList.add('dragging');
+    const move = (ev) => {
+      const na = Math.max(60, Math.min(total - 60, a0 + (horiz ? ev.clientX : ev.clientY) - start));
+      a.dataset.w = (na / total) * wsum;
+      b.dataset.w = wsum - a.dataset.w;
+      sizeOf(a);
+      sizeOf(b);
+    };
+    const up = () => {
+      g.removeEventListener('pointermove', move);
+      g.classList.remove('active');
+      document.body.classList.remove('dragging');
+      saveLayout();
+      redrawSoon();
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', up, { once: true });
+  });
+  return g;
+}
+
+function saveLayout() {
+  const w = {};
+  document.querySelectorAll('.split').forEach((sp) => { w[sp.dataset.split] = splitKids(sp).map((k) => +(+k.dataset.w).toFixed(4)); });
+  const c = [...document.querySelectorAll('.pane.collapsed')].map((p) => p.dataset.pane);
+  localStorage.setItem(layoutKey(), JSON.stringify({ w, c }));
+}
+
+function addPaneButtons(p) {
+  const head = p.querySelector('.phead');
+  if (!head || head.querySelector('.pbtns')) return;
+  const box = document.createElement('span');
+  box.className = 'pbtns';
+  box.innerHTML = '<button class="pbtn" data-act="collapse" title="Collapse or open this pane">–</button><button class="pbtn" data-act="max" title="Fill the window with this pane (Esc puts it back)">⤢</button>';
+  head.appendChild(box);
+  box.addEventListener('click', (e) => {
+    const act = e.target.dataset.act;
+    if (act === 'collapse') collapsePane(p.dataset.pane);
+    if (act === 'max') maxPane(p.dataset.pane);
+  });
+  head.addEventListener('dblclick', (e) => { if (!e.target.closest('.pbtns')) maxPane(p.dataset.pane); });
+}
+
+function collapsePane(name, force, save = true) {
+  const p = paneEl(name);
+  if (!p) return;
+  const on = force === undefined ? !p.classList.contains('collapsed') : force;
+  if (on && p.classList.contains('maxed')) maxPane(name, false);
+  p.classList.toggle('collapsed', on);
+  const b = p.querySelector('[data-act="collapse"]');
+  if (b) b.textContent = on ? '+' : '–';
+  if (save) saveLayout();
+  redrawSoon();
+}
+
+function maxPane(name, force) {
+  const p = paneEl(name);
+  if (!p) return;
+  const on = force === undefined ? !p.classList.contains('maxed') : force;
+  document.querySelectorAll('.pane.maxed').forEach((x) => { if (x !== p) { x.classList.remove('maxed'); const bx = x.querySelector('[data-act="max"]'); if (bx) bx.textContent = '⤢'; } });
+  if (on) p.classList.remove('collapsed');
+  p.classList.toggle('maxed', on);
+  const b = p.querySelector('[data-act="max"]');
+  if (b) b.textContent = on ? '⤡' : '⤢';
+  redrawSoon();
+}
+
+let redrawTimer = 0;
+function redrawSoon() {
+  clearTimeout(redrawTimer);
+  redrawTimer = setTimeout(() => { if (S.tourAt >= 0) pointAt(S.tour[S.tourAt].target); }, 140);
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.pane.maxed').forEach((p) => maxPane(p.dataset.pane, false)); });
+$('layout-reset').onclick = () => {
+  localStorage.removeItem(layoutKey());
+  document.querySelectorAll('.pane').forEach((p) => p.classList.remove('collapsed', 'maxed'));
+  document.querySelectorAll('[data-act="collapse"]').forEach((b) => (b.textContent = '–'));
+  document.querySelectorAll('[data-act="max"]').forEach((b) => (b.textContent = '⤢'));
+  document.querySelectorAll('.split').forEach((sp) => { const key = sp.dataset.split; splitKids(sp).forEach((k, i) => { k.dataset.w = (DEFAULT_W[key] || [])[i] || 1; sizeOf(k); }); });
+  redrawSoon();
+};
+load();
+</script>
+</body>
+</html>

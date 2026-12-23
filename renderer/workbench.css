@@ -1,0 +1,34 @@
+/* ---------- the workbench: a codebase's files, written comment by comment ---------- */
+/* Nothing here may be wider than the middle column (the panes beside it are native views that would
+   cover it): the editor fills the page's width and long lines scroll inside it; long paths are cut. */
+.page.wb-page { max-width: 1100px; }
+.wb-page .db-header { padding-top: 28px; }
+.wb-page .db-sub { margin-bottom: 10px; }
+.wb-body { min-width: 0; }
+.wb-toolbar { min-width: 0; margin-bottom: 6px; }
+.wb-file { flex: 0 1 auto; min-width: 0; max-width: 100%; font: 12.5px var(--mono); }
+.wb-file .icon { flex: none; color: var(--muted); }
+.wb-file-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-state { margin: 0 2px; white-space: nowrap; }
+.wb-state.wb-unsaved { color: #8a6417; }
+.wb-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.wb-hint:empty { display: none; }
+.wb-hint .dot { color: var(--faint); }
+.wb-hint code { background: #f1f1ef; border-radius: 3px; padding: 0 4px; font-size: 11.5px; }
+
+/* the editor takes the page's height; its own scroller scrolls long files and long lines */
+.wb-editor { width: 100%; min-width: 0; max-width: 100%; }
+.wb-editor .cm-editor { width: 100%; min-width: 0; max-width: 100%; height: max(260px, calc(100vh - 290px)); }
+.wb-editor .cm-editor .cm-scroller { max-height: none; min-height: 0; overflow: auto; }
+.wb-empty { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 48px 20px; }
+.wb-bottom-gap { height: 24px; }
+
+/* the file chooser */
+.wb-pick-list { max-height: min(440px, 55vh); overflow-y: auto; overflow-x: hidden; }
+.wb-pick { width: 100%; min-width: 0; padding: 6px 10px; }
+.wb-pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.wb-pick-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-pick-dir { font: 11.5px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-pick-size { flex: none; font-size: 12px; }
+.wb-pick-cur .wb-pick-name::after { content: ' · open'; font-weight: 400; color: var(--muted); }
+.wb-pick-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

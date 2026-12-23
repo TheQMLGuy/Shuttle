@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friend's picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="/devview-client.js"></script>
+<style>
+  html, body { margin: 0; background: #F2F0EA; font-family: 'Nunito', 'Segoe UI', sans-serif; color: #26231D; -webkit-font-smoothing: antialiased; }
+  .page { padding: 14px 18px 22px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 900; margin: 0 0 2px; }
+  .sub { font-size: 12.5px; font-weight: 700; color: #726A5C; margin-bottom: 12px; }
+  .label { font-size: 11px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; color: #78705F; margin: 12px 0 8px; }
+  .films { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 9px; }
+  .film { position: relative; background: #FFFFFF; border: 2px solid #D8D0BF; border-bottom-width: 5px; border-radius: 12px; padding: 8px 10px 9px; cursor: pointer; transition: transform .08s; }
+  .film:hover { transform: translateY(-1px); }
+  .film.on { border-color: #3B72C0; background: #EEF4FC; }
+  .film .title { font-size: 13px; font-weight: 800; padding-right: 22px; }
+  .film .tick { position: absolute; top: 8px; right: 9px; width: 16px; height: 16px; border-radius: 5px; border: 2px solid #B7AE9A; background: #FFF; }
+  .film.on .tick { background: #3B72C0; border-color: #2A5596; }
+  .film.on .tick::after { content: '✓'; color: #FFF; font-size: 12px; font-weight: 900; position: absolute; left: 2px; top: -2px; }
+  .genres { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .genre { font-size: 9.5px; font-weight: 800; color: #5C5340; background: #F0ECE2; border: 1px solid #DDD6C6; border-radius: 999px; padding: 1px 7px; }
+  .bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .count { font-size: 12.5px; font-weight: 800; color: #5C5340; flex: 1; }
+  button { font-family: inherit; font-size: 13px; font-weight: 900; border-radius: 12px; padding: 9px 18px; cursor: pointer; border: 2px solid rgba(0,0,0,.28); border-bottom-width: 5px; }
+  .go { background: #E0813C; color: #FFF; }
+  .go:active, .plain:active { transform: translateY(2px); border-bottom-width: 3px; }
+  .plain { background: #FFFFFF; color: #5C5340; border-color: #D8D0BF; }
+  .results { display: flex; flex-direction: column; gap: 7px; }
+  .pick { display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 2px solid #BBD8C6; border-bottom-width: 5px; border-radius: 12px; padding: 8px 12px; }
+  .pick .name { font-size: 13.5px; font-weight: 800; width: 170px; }
+  .meter { flex: 1; height: 10px; background: #EAE6DC; border-radius: 999px; overflow: hidden; }
+  .meter div { height: 100%; background: #3E9E7A; border-radius: 999px; }
+  .pick .pct { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #2F7A48; width: 48px; text-align: right; }
+  .empty { font-size: 12.5px; font-weight: 700; color: #A79E8B; font-style: italic; padding: 6px 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Friend's picks</h1>
+  <div class="sub">Tick the films your friend liked, then ask what they should watch next.</div>
+
+  <div class="label">What did your friend like?</div>
+  <div class="films" data-piece="films" id="films"></div>
+
+  <div class="bar">
+    <div class="count" data-piece="count" id="count">Nothing ticked yet.</div>
+    <button class="plain" data-piece="clear" id="clear">Clear</button>
+    <button class="go" data-piece="recommend" id="recommend">Recommend</button>
+  </div>
+
+  <div class="label">Suggest next</div>
+  <div class="results" data-piece="results" id="results"><div class="empty">Suggestions appear here.</div></div>
+</div>
+
+<script>
+  const liked = new Set();
+  const filmsEl = document.getElementById('films');
+  const countEl = document.getElementById('count');
+  const resultsEl = document.getElementById('results');
+
+  function drawFilms(list) {
+    filmsEl.innerHTML = '';
+    for (const [title, genres] of list) {
+      const card = document.createElement('div');
+      card.className = 'film' + (liked.has(title) ? ' on' : '');
+      card.dataset.title = title;
+      card.innerHTML = '<div class="tick"></div><div class="title"></div><div class="genres"></div>';
+      card.querySelector('.title').textContent = title;
+      const g = card.querySelector('.genres');
+      for (const name of genres) {
+        const chip = document.createElement('span');
+        chip.className = 'genre';
+        chip.textContent = name;
+        g.appendChild(chip);
+      }
+      card.onclick = () => toggle(title);
+      filmsEl.appendChild(card);
+    }
+  }
+
+  function toggle(title, on) {
+    const want = on === undefined ? !liked.has(title) : on;
+    if (want) liked.add(title); else liked.delete(title);
+    const card = filmsEl.querySelector(`[data-title="${CSS.escape(title)}"]`);
+    if (card) card.classList.toggle('on', want);
+    countEl.textContent = liked.size === 0 ? 'Nothing ticked yet.' : `${liked.size} film${liked.size === 1 ? '' : 's'} ticked.`;
+  }
+
+  function drawResults(picks) {
+    resultsEl.innerHTML = '';
+    if (!picks.length) {
+      resultsEl.innerHTML = '<div class="empty">Tick at least one film your friend liked.</div>';
+      return;
+    }
+    for (const [title, score] of picks) {
+      const row = document.createElement('div');
+      row.className = 'pick';
+      row.innerHTML = '<div class="name"></div><div class="meter"><div></div></div><div class="pct"></div>';
+      row.querySelector('.name').textContent = title;
+      row.querySelector('.meter div').style.width = Math.round(score * 100) + '%';
+      row.querySelector('.pct').textContent = Math.round(score * 100) + '%';
+      resultsEl.appendChild(row);
+    }
+  }
+
+  async function recommend() {
+    if (!liked.size) return drawResults([]);
+    drawResults(await devview.call('recommend', { liked_titles: [...liked] }));
+  }
+
+  function clearAll() {
+    for (const t of [...liked]) toggle(t, false);
+    resultsEl.innerHTML = '<div class="empty">Suggestions appear here.</div>';
+  }
+
+  document.getElementById('recommend').onclick = recommend;
+  document.getElementById('clear').onclick = clearAll;
+
+  devview.action('tick-two', () => { clearAll(); toggle('Arrival', true); toggle('Knives Out', true); });
+  devview.action('recommend', recommend);
+  devview.action('clear', clearAll);
+  devview.action('tick-family', () => { clearAll(); toggle('Paddington 2', true); toggle('Inside Out', true); });
+
+  devview.call('films').then(drawFilms);
+</script>
+</body>
+</html>

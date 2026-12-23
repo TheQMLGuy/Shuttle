@@ -1,0 +1,45 @@
+---
+// spool-template 1. Written by Shuttle; the list of projects published from the app.
+import Base from '../../layouts/Base.astro';
+import Glyph from '../../components/Glyph.astro';
+import StateBadge from '../../components/StateBadge.astro';
+import { ARROW } from '../../components/ds-icons';
+import { url } from '../../lib/url';
+import { allProjects, plural } from '../../lib/projects';
+
+const projects = allProjects();
+---
+<Base title="Projects" active="build">
+  <section class="hero">
+    <p class="label"><Glyph name="action" size={16} /> Projects</p>
+    <h1 class="display-l">What I am building.</h1>
+    <p class="lede">Every project starts as threads I follow with AI and the web. The ideas that survive go into a feature store; each version ships a few of them, and every feature gets a film that teaches it.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="heading-1">Projects</h2>
+      <span class="ui-s">{plural(projects.length, 'project')}, from first thread to latest version</span>
+    </div>
+    <ul class="tiles">
+      {projects.map((p, i) => {
+        const released = p.versions.filter((v) => v.status === 'released');
+        const latest = released.at(-1);
+        return (
+          <li>
+            <a class:list={['q-tile', 'is-link', i === 0 ? 'q-tile-gilt' : 'q-tile-raised']} href={url(`projects/${p.slug}/`)}>
+              <div class="q-tile-kicker"><Glyph name="entity" size={16} /><span>{latest ? latest.version : 'exploring'}</span></div>
+              <h3 class="q-tile-title">{p.name}</h3>
+              {p.summary && <div class="q-tile-body">{p.summary}</div>}
+              <div class="q-tile-meta">
+                <span class="numeral">{plural(p.threads.length, 'thread')} · {plural(p.features.length, 'feature')} · {plural(released.length, 'version')}</span>
+                {latest ? <StateBadge state="ok">{latest.version}</StateBadge> : <StateBadge state="open">exploring</StateBadge>}
+                <span class="go">open <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ARROW} /></span>
+              </div>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+</Base>
